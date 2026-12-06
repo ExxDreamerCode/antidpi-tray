@@ -158,6 +158,35 @@ def write_json_atomic(path, data):
     os.replace(tmp, path)
 
 
+def detect_active_adapter():
+    ps = """
+$a=@(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object {$_.Status -eq 'Up'});
+$u=@();
+foreach($x in $a){
+  $ips=@(Get-NetIPAddress -InterfaceIndex $x.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {$_.AddressState -eq 'Preferred' -and $_.IPAddress -notlike '169.254.*' -and -not $_.SkipAsSource});
+  if($ips.Count){$u+=$x}
+}
+if(-not $u.Count){exit 1}
+$best=$u[0]
+$r=Get-NetRoute -AddressFamily IPv4 -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Where-Object {$_.InterfaceIndex -in @($u.ifIndex)} | Sort-Object RouteMetric | Select-Object -First 1
+if($r){$best=@($u|Where-Object {$_.ifIndex -eq $r.InterfaceIndex})[0]}
+$ad=Get-NetAdapter -InterfaceIndex $best.ifIndex
+[pscustomobject]@{Guid=$ad.InterfaceGuid;Name=$ad.Name;Index=[int]$ad.ifIndex}|ConvertTo-Json
+"""
+    try:
+        r = subprocess.run(
+            ['powershell.exe', '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ps],
+            capture_output=True, creationflags=CREATE_NO_WINDOW, timeout=15
+        )
+        text = decode_console(r.stdout).strip()
+        if r.returncode != 0 or not text:
+            return None
+        data = json.loads(text)
+        return (data.get('Guid'), data.get('Name'), int(data.get('Index')))
+    except Exception:
+        return None
+
+
 def fetch_profiles():
     try:
         result = subprocess.run(
@@ -436,6 +465,11 @@ class AntiDPITray:
         self._update()
 
     def _do_start(self, n):
+        det = detect_active_adapter()
+        if det:
+            guid, name, idx = det
+            path = os.path.join(STATE_DIR, 'adapter.json')
+            write_json_atomic(path, {'Guid': guid, 'Name': name, 'Index': idx})
         ok, err = self._start_task_safe(n)
         if not ok:
             show_error('AntiDPI',
