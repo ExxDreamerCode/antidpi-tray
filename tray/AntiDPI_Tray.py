@@ -483,6 +483,11 @@ class AntiDPITray:
             return
         if not wait_for_state(True):
             debug_log('do_start %d: winws2 NOT seen after start' % n)
+            if is_running():
+                self.running = True
+                self._started_ok = True
+                self._refresh_menu()
+                return
             show_error('AntiDPI',
                        'Стратегия {0} запущена, но процесс winws2 не появился.\n'
                        'Смотрите свежий лог в <install dir>\\logs'.format(n))
