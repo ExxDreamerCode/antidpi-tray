@@ -219,6 +219,7 @@ class AntiDPITray:
         self.busy = False
         self.pending = None
         self.auto_start = '--auto-start' in sys.argv
+        self._started_ok = False
 
         state = read_json(os.path.join(STATE_DIR, 'tray_state.json'), {})
         if isinstance(state.get('profile'), int) and state['profile'] > 0:
@@ -364,7 +365,10 @@ class AntiDPITray:
                 debug_log('%s: EXCEPTION:\n%s' % (label, traceback.format_exc()))
             finally:
                 self.busy = False
-                self._update()
+                if getattr(self, '_started_ok', False):
+                    self._started_ok = False
+                else:
+                    self._update()
                 debug_log('%s: end (running=%r)' % (label, is_running()))
                 if self.pending:
                     intent = self.pending
@@ -416,6 +420,7 @@ class AntiDPITray:
             self.strategy = n
             self.running = True
             self._quick_visual()
+            self._started_ok = False
             self._run_bg(lambda: self._do_start(n), 'toggle-on %d' % n)
         else:
             self.strategy = n
@@ -481,7 +486,11 @@ class AntiDPITray:
             show_error('AntiDPI',
                        'Стратегия {0} запущена, но процесс winws2 не появился.\n'
                        'Смотрите свежий лог в <install dir>\\logs'.format(n))
-        self._update()
+            self._update()
+            return
+        self.running = True
+        self._started_ok = True
+        self._refresh_menu()
 
     def _switch(self, n):
         self._click(('switch', n))
