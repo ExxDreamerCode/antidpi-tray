@@ -220,6 +220,7 @@ class AntiDPITray:
         self.pending = None
         self.auto_start = '--auto-start' in sys.argv
         self._started_ok = False
+        self._busy_stack = None
 
         state = read_json(os.path.join(STATE_DIR, 'tray_state.json'), {})
         if isinstance(state.get('profile'), int) and state['profile'] > 0:
@@ -243,7 +244,7 @@ class AntiDPITray:
         debug_log('bg load done: tasks ok=%r, profiles=%d' % (tasks_ok, len(self.profiles)))
         if self.icon:
             self._refresh_menu()
-        if self.auto_start and tasks_ok:
+        if self.auto_start and tasks_ok and not self.running:
             try:
                 n = int(self.strategy)
             except Exception:
@@ -255,6 +256,8 @@ class AntiDPITray:
                 except Exception:
                     pass
             self._click(('on', n))
+        elif self.auto_start and tasks_ok and self.running:
+            debug_log('auto-start: already running, skip')
 
 
     def _make_image(self, color):
@@ -365,6 +368,7 @@ class AntiDPITray:
                 debug_log('%s: EXCEPTION:\n%s' % (label, traceback.format_exc()))
             finally:
                 self.busy = False
+                self._busy_stack = None
                 if getattr(self, '_started_ok', False):
                     self._started_ok = False
                 else:
@@ -395,12 +399,14 @@ class AntiDPITray:
         kind, n = intent[0], (intent[1] if len(intent) > 1 else None)
         label = kind + (' ' + str(n) if n is not None else '')
         if self.busy:
+            debug_log('busy stack (set by):\n%s' % ''.join(getattr(self, '_busy_stack', ['unknown'])))
             if self.pending is None:
                 self.pending = intent
                 debug_log('queued: %s' % label)
             else:
                 debug_log('ignored (already queued %s): %s' % (self.pending, label))
             return
+        debug_log('click: executing %s' % label)
         self._execute(intent)
 
     def _execute(self, intent):
@@ -412,6 +418,7 @@ class AntiDPITray:
                 debug_log('execute: bad profile %r' % (n,))
                 return
         self.busy = True
+        self._busy_stack = traceback.format_stack()
         if kind == 'off':
             self.running = False
             self._quick_visual()
