@@ -57,21 +57,29 @@ function Expand-Selected([string]$Zip, [string]$InnerPrefix, [string]$DestRoot, 
 
 Write-Host '=== AntiDPI tray: install ==='
 
-# 1. python + deps
+# 1. python + deps (optional — tray works without Python via AntiDPI_Tray.exe)
 $pyw = Get-Command pythonw.exe -ErrorAction SilentlyContinue
 if (-not $pyw) { $pyw = Get-ChildItem "$env:LOCALAPPDATA\Programs\Python\Python*\pythonw.exe" | Select-Object -First 1 }
-if (-not $pyw) { throw 'pythonw.exe not found. Install Python 3.8+ first: https://www.python.org/downloads/' }
-Write-Host "[OK] pythonw: $($pyw.Source)"
-$py = $pyw.Source -replace 'pythonw\.exe$', 'python.exe'
-if (-not (Test-Path $py)) { $py = (Get-Command python.exe).Source }
-& $py -c "import pystray, PIL" 2>$null
-if ($LASTEXITCODE -ne 0) {
-    Write-Host '[SETUP] Installing pystray + pillow (python -m pip)...'
-    & $py -m pip install --quiet pystray pillow
-    if ($LASTEXITCODE -ne 0) { throw 'pip install pystray pillow failed. Run it manually.' }
-    Write-Host '[OK] pystray + pillow installed.'
+
+if ($pyw) {
+    Write-Host "[OK] pythonw: $($pyw.Source)"
+    $py = $pyw.Source -replace 'pythonw\.exe$', 'python.exe'
+    if (-not (Test-Path $py)) { $py = (Get-Command python.exe).Source }
+    & $py -c "import pystray, PIL" 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host '[SETUP] Installing pystray + pillow (python -m pip)...'
+        & $py -m pip install --quiet pystray pillow
+        if ($LASTEXITCODE -ne 0) { throw 'pip install pystray pillow failed. Run it manually.' }
+        Write-Host '[OK] pystray + pillow installed.'
+    } else {
+        Write-Host '[OK] pystray + pillow present.'
+    }
 } else {
-    Write-Host '[OK] pystray + pillow present.'
+    Write-Host ''
+    Write-Host 'WARNING: Python not found.' -ForegroundColor Yellow
+    Write-Host '         Tray will run in EXE-ONLY mode (AntiDPI_Tray.exe).' -ForegroundColor Yellow
+    Write-Host '         Make sure AntiDPI_Tray.exe is present next to Start-Tray.bat.' -ForegroundColor Yellow
+    Write-Host ''
 }
 
 # 2. engine binaries (bol-van zapret-win-bundle, pinned commit + sha256)
