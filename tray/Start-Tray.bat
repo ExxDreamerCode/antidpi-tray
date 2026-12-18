@@ -1,7 +1,26 @@
 @echo off
-set "PYW="
-for /f "delims=" %%p in ('where pythonw.exe 2^>nul') do (
-  if not defined PYW set "PYW=%%p"
+setlocal
+set "SCRIPT_DIR=%~dp0"
+set "PYSCRIPT=%SCRIPT_DIR%AntiDPI_Tray.py"
+set "EXE=%SCRIPT_DIR%AntiDPI_Tray.exe"
+
+rem
+where pythonw.exe >nul 2>&1
+if %errorlevel%==0 (
+    start "" pythonw.exe "%PYSCRIPT%"
+    goto :eof
 )
-if not defined PYW set "PYW=pythonw.exe"
-start "" "%PYW%" "%~dp0AntiDPI_Tray.py"
+
+rem
+if exist "%EXE%" (
+    start "" "%EXE%"
+    goto :eof
+)
+
+rem
+echo.
+echo Error: neither Python (pythonw.exe) nor AntiDPI_Tray.exe could be found.
+echo Install Python 3.8+ or build AntiDPI_Tray.exe via build-exe.ps1.
+echo.
+pause
+exit /b 1

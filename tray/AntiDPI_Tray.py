@@ -14,12 +14,26 @@ import traceback
 import pystray
 from PIL import Image, ImageDraw
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, 'frozen', False):
+    ROOT = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    ROOT = os.path.dirname(os.path.abspath(__file__))
 STATE_DIR = os.path.join(ROOT, '_state')
+
+def _engine_search_roots():
+    yield ROOT
+    parent = os.path.normpath(os.path.join(ROOT, '..'))
+    if parent != ROOT:
+        yield parent
+
 def find_engine():
-    for name in sorted(os.listdir(ROOT)):
-        if name.startswith('Zapret2_Golden') and name.endswith('.ps1'):
-            return os.path.join(ROOT, name)
+    for root in _engine_search_roots():
+        try:
+            for name in sorted(os.listdir(root)):
+                if name.startswith('Zapret2_Golden') and name.endswith('.ps1'):
+                    return os.path.join(root, name)
+        except FileNotFoundError:
+            pass
     return None
 
 

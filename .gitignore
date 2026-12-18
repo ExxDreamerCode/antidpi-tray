@@ -3,3 +3,9 @@ logs/
 __pycache__/
 *.zip
 *.pyc
+_internal/
+build/
+target/
+*.exe
+AntiDPI_Tray.spec
+dist

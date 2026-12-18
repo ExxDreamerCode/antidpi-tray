@@ -119,8 +119,7 @@ if (-not (Test-Path (Join-Path $InstallRoot 'Igareck\_state'))) {
 Write-Host '[OK] tray files copied.'
 
 # 5. autostart (HKCU, no admin needed): tray starts at logon and enables last strategy
-$pywPath = if ($pyw.PSObject.Properties['Source']) { $pyw.Source } else { $pyw.ToString() }
-$regValue = '"{0}" "{1}" --auto-start' -f $pywPath, (Join-Path $InstallRoot 'Igareck\AntiDPI_Tray.py')
+$regValue = '"{0}" --auto-start' -f (Join-Path $InstallRoot 'Igareck\Start-Tray.bat')
 Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AntiDPI Tray' -Value $regValue
 Write-Host '[OK] autostart registered (HKCU Run, --auto-start).'
 

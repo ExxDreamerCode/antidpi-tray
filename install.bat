@@ -25,5 +25,5 @@ for /f "delims=" %%p in ('where pythonw.exe 2^>nul') do (
   if not defined PYW set "PYW=%%p"
 )
 if not defined PYW set "PYW=pythonw.exe"
-start "" "%PYW%" "C:\Igareck_AntiDPI\Igareck\AntiDPI_Tray.py"
+start "" "C:\Igareck_AntiDPI\Igareck\Start-Tray.bat"
 pause
