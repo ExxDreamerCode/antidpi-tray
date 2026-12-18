@@ -16,7 +16,7 @@ if errorlevel 1 (
 
 echo.
 echo Creating scheduler tasks - one UAC prompt, the last one you will see...
-powershell.exe -NoLogo -NoProfile -Command "try { Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"%~dp0tray\Create-Tasks.ps1\"' } catch { Write-Host 'UAC declined - tasks NOT created. Run tray\Create-Tasks.bat later.'; Start-Sleep 5 }"
+powershell.exe -NoLogo -NoProfile -Command "try { Start-Process powershell.exe -Verb RunAs -ArgumentList '-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"C:\Igareck_AntiDPI\Igareck\Create-Tasks.ps1\"' } catch { Write-Host 'UAC declined - tasks NOT created. Run C:\Igareck_AntiDPI\Igareck\Create-Tasks.bat later.'; Start-Sleep 5 }"
 
 echo.
 echo Done. The tray will appear now.
