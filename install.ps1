@@ -127,6 +127,15 @@ if (-not (Test-Path (Join-Path $InstallRoot 'Igareck\_state'))) {
 Write-Host '[OK] tray files copied.'
 
 # 5. autostart (HKCU, no admin needed): tray starts at logon and enables last strategy
+# remove legacy autostart entries from previous installations
+foreach ($legacy in @('Igareck AntiDPI Tray', 'Igareck Tray')) {
+    $cur = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue
+    if ($cur.PSObject.Properties[$legacy]) {
+        Remove-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $legacy -ErrorAction SilentlyContinue
+        Write-Host "[OK] legacy autostart removed: $legacy"
+    }
+}
+
 $regValue = '"{0}" --auto-start' -f (Join-Path $InstallRoot 'Igareck\Start-Tray.bat')
 Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'AntiDPI Tray' -Value $regValue
 Write-Host '[OK] autostart registered (HKCU Run, --auto-start).'
