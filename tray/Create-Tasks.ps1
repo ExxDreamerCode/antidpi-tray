@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 $root   = $PSScriptRoot
 $user   = "$env:USERDOMAIN\$env:USERNAME"
@@ -23,6 +23,14 @@ function New-TrayTask([string]$Name, [string]$Script) {
 
 for($n=1; $n -le 10; $n++){
     $old = "AntiDPI Start $n"
+    if(Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue){
+        Unregister-ScheduledTask -TaskName $old -Confirm:$false
+        Write-Host ("[ОЧИСТКА] Удалена устаревшая задача: {0}" -f $old) -ForegroundColor DarkGray
+    }
+}
+
+# remove all legacy / previous-named tasks before creating fresh ones
+foreach ($old in @('Igareck AntiDPI Start','Igareck AntiDPI Stop','AntiDPI Stop','AntiDPI Start')) {
     if(Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue){
         Unregister-ScheduledTask -TaskName $old -Confirm:$false
         Write-Host ("[ОЧИСТКА] Удалена устаревшая задача: {0}" -f $old) -ForegroundColor DarkGray
