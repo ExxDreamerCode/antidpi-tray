@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root   = $PSScriptRoot
 $user   = "$env:USERDOMAIN\$env:USERNAME"
 
-Write-Host '=== AntiDPI: настройка задач планировщика ==='
+Write-Host '=== AntiDPI: scheduled tasks setup ==='
 Write-Host ''
 
 function New-TrayTask([string]$Name, [string]$Script) {
@@ -18,14 +18,14 @@ function New-TrayTask([string]$Name, [string]$Script) {
         -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
 
     Register-ScheduledTask -TaskName $Name -Action $action -Principal $principal -Settings $settings | Out-Null
-    Write-Host ("[OK] Задача создана: {0}" -f $Name) -ForegroundColor Green
+    Write-Host ("[OK] Task created: {0}" -f $Name) -ForegroundColor Green
 }
 
 for($n=1; $n -le 10; $n++){
     $old = "AntiDPI Start $n"
     if(Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue){
         Unregister-ScheduledTask -TaskName $old -Confirm:$false
-        Write-Host ("[ОЧИСТКА] Удалена устаревшая задача: {0}" -f $old) -ForegroundColor DarkGray
+        Write-Host ("[CLEANUP] Removed outdated task: {0}" -f $old) -ForegroundColor DarkGray
     }
 }
 
@@ -33,7 +33,7 @@ for($n=1; $n -le 10; $n++){
 foreach ($old in @('Igareck AntiDPI Start','Igareck AntiDPI Stop','AntiDPI Stop','AntiDPI Start')) {
     if(Get-ScheduledTask -TaskName $old -ErrorAction SilentlyContinue){
         Unregister-ScheduledTask -TaskName $old -Confirm:$false
-        Write-Host ("[ОЧИСТКА] Удалена устаревшая задача: {0}" -f $old) -ForegroundColor DarkGray
+        Write-Host ("[CLEANUP] Removed outdated task: {0}" -f $old) -ForegroundColor DarkGray
     }
 }
 
@@ -41,7 +41,7 @@ New-TrayTask -Name 'AntiDPI Stop'  -Script "$root\Stop-AntiDPI.ps1"
 New-TrayTask -Name 'AntiDPI Start' -Script "$root\Start-Strategy.ps1"
 
 Write-Host ''
-Write-Host 'Проверка (запуск стратегии 4 через планировщик)...'
+Write-Host 'Verification (launching strategy 4 via scheduler)...'
 $cmdPath = Join-Path $root '_state\tray_cmd.json'
 @{ Profile = 4 } | ConvertTo-Json | Set-Content -LiteralPath $cmdPath -Encoding UTF8
 
@@ -56,21 +56,20 @@ for($i=0; $i -lt 20; $i++){
 }
 
 if($ok){
-    Write-Host '[OK] winws2 запущен через задачу планировщика. UAC не потребовался.' -ForegroundColor Green
-    Write-Host 'Останавливаю обратно...'
+    Write-Host '[OK] winws2 started via scheduled task. No UAC required.' -ForegroundColor Green
+    Write-Host 'Stopping back...'
     schtasks /run /tn 'AntiDPI Stop' | Out-Null
     Start-Sleep -Seconds 3
     if(Get-Process -Name 'winws2' -ErrorAction SilentlyContinue){
-        Write-Host '[ВНИМАНИЕ] winws2 не остановился — проверьте логи в $root\..\logs' -ForegroundColor Yellow
+        Write-Host '[WARNING] winws2 did not stop - check logs in $root\..\logs' -ForegroundColor Yellow
     }else{
-        Write-Host '[OK] Остановка тоже работает.' -ForegroundColor Green
+        Write-Host '[OK] Stop works too.' -ForegroundColor Green
     }
     Write-Host ''
-    Write-Host 'Готово! Теперь включение/выключение/смена стратегий в трее работает без UAC.' -ForegroundColor Green
+    Write-Host 'Done! Tray on/off and strategy switching now works without UAC.' -ForegroundColor Green
     Start-Sleep -Seconds 8
 }else{
-    Write-Host '[ОШИБКА] winws2 не запустился за 20 секунд.' -ForegroundColor Red
-    Write-Host 'Посмотрите свежий лог в $root\..\logs' -ForegroundColor Red
-    Read-Host 'Нажмите Enter для закрытия'
+    Write-Host '[ERROR] winws2 did not start within 20 seconds.' -ForegroundColor Red
+    Write-Host 'Check the log in $root\..\logs' -ForegroundColor Red
+    Read-Host 'Press Enter to close'
 }
-
